@@ -5,6 +5,7 @@
 .sheet-wrap{position:relative;max-width:800px;margin:auto}.sheet{padding-right:max(50px,clamp(24px,6vw,88px))}.review-controls{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:5px 12px}.meta{gap:10px;align-items:center}.meta button{padding:4px 7px;color:var(--green)}.meta button:disabled{opacity:.50;cursor:default}.meta label{display:flex;align-items:center;gap:4px;white-space:nowrap}.annotations{position:absolute;inset:0;pointer-events:none}.issue-mark{position:absolute;border-radius:3px;outline:1px solid #a96b24;background:#df9c2b12}.issue-mark[data-kind="spelling"]{outline-color:#ad514c;background:#ad514c13}.issue-mark[data-kind="grammar"],.issue-mark[data-kind="punctuation"],.issue-mark[data-kind="incomplete-thought"]{outline-color:#5765af;background:#5765af14}.issue-mark.selected-mark{outline-width:2px;background:#df9c2b28}.rhythm-badge{position:absolute;right:10px;transform:translateY(-50%);color:#37614e;background:#eaf3eb;border-radius:12px;min-width:24px;text-align:center;padding:3px 6px;font:600 12px 'Segoe UI',sans-serif;pointer-events:auto}.rhythm-tooltip{display:none;position:absolute;right:100%;top:0;width:max-content;max-width:min(290px,65vw);background:#203b30;color:white;padding:6px 8px;border-radius:5px;z-index:2;text-align:left;font-weight:400}.rhythm-badge:hover .rhythm-tooltip,.rhythm-badge:focus .rhythm-tooltip{display:block}.explanation{position:absolute;z-index:3;width:min(340px,calc(100vw - 24px));padding:15px 17px;background:white;border:1px solid #becdbf;border-radius:10px;box-shadow:0 8px 30px #142a2633;overflow-wrap:anywhere}.explanation h3{margin:0 30px 8px 0;font-size:16px}.explanation p{margin:8px 0;line-height:1.45}.explanation blockquote{margin:0;padding:4px 8px;border-left:2px solid #a3bea8;font-family:Georgia,serif;max-height:4.5em;overflow:auto}.close-note{position:absolute;right:6px;top:5px;font-size:18px;padding:3px 8px}.apply-note{background:var(--green);color:white;margin-top:6px}.apply-note:hover{background:#174835}.rhyme-tabs{border-bottom:1px solid var(--line);margin-bottom:15px}.rhyme-tabs button{border-radius:6px 6px 0 0;border-bottom:2px solid transparent;font-weight:650}.rhyme-tabs button[aria-expanded="true"]{border-bottom-color:var(--green);color:var(--green);background:var(--mint)}.selection-button{margin-top:6px;padding-left:0;color:var(--green)}#panel label{display:block;margin-bottom:5px}@media print{.annotations,.explanation{display:none}}
 .sheet{unicode-bidi:plaintext;text-align:start;font-family:Georgia,"David Libre",Arial,serif}.sheet[dir="rtl"] ul,.sheet[dir="rtl"] ol{padding-inline-start:40px}.explanation[dir="rtl"] h3{margin:0 0 8px 30px}.explanation[dir="rtl"] .close-note{left:6px;right:auto}.explanation blockquote{border-left:0;border-inline-start:2px solid #a3bea8}
 .niqqud-controls label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.niqqud-controls button{color:var(--green);font-weight:600;white-space:nowrap}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.niqqud-menu{max-height:calc(100dvh - 16px);overflow:auto}.niqqud-menu label{display:block;margin:10px 0 5px;font-size:14px}.niqqud-menu .field{font-size:20px;line-height:1.5}.niqqud-choices{display:grid;gap:4px}.niqqud-choices button{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;text-align:start;background:#edf5ee;line-height:1.45}.niqqud-choices button:hover{background:#d9ebde}.niqqud-choices [aria-current="true"]{box-shadow:inset 0 0 0 1px #638671}.niqqud-choices small{color:#39634e}.niqqud-palette{display:flex;flex-wrap:wrap;gap:3px;margin-top:7px}.niqqud-palette button{min-width:28px;padding:4px;background:#eff4ef;font-size:17px}.niqqud-palette button:hover{background:#d9ebde}
+.cloud-back{padding:7px 10px;border-radius:5px;text-decoration:none;font:inherit;font-size:13px}.cloud-share{border:1px solid #bac9be;border-radius:10px;padding:24px;max-width:min(490px,94vw);width:100%;color:var(--ink)}.cloud-share::backdrop{background:#16221b88}.cloud-share input{box-sizing:border-box;width:100%;padding:8px;margin:6px 0}.cloud-share button{background:var(--mint);margin:4px}.cloud-share form{display:inline}.cloud-share [role=status]{margin-bottom:0}@media(max-width:650px){body:has(.cloud-back) header .brand{display:none}body:has(.cloud-back) #save{display:inline;max-width:100px;font-size:11px}}
 </style>
 <style>.model-status:empty{display:none}</style><style id="manuscript-layout">
 :is(.sheet,.exported-manuscript){overflow-wrap:anywhere;word-break:normal;min-width:0}
@@ -294,6 +295,7 @@ const $ = selector => document.querySelector(selector);
 const editor = $('#editor');
 const title = $('#title');
 const panel = $('#panel');
+const cloudDraft = location.pathname === '/editor/write';
 const storageKey = 'line-and-letter-draft-v1';
 const words = text => text.match(/[A-Za-z]+(?:['’][A-Za-z]+)*|[א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7׳״']*/gu) || [];
 const hasHebrew = text => /[א-ת]/u.test(text);
@@ -320,7 +322,13 @@ const overlay = $('#annotations');
 const explanation = $('#explanation');
 const niqqudMenu = $('#niqqud-menu');
 
-try {
+if (cloudDraft) {
+  editor.replaceChildren();
+  editor.contentEditable = 'false';
+  title.value = '';
+  title.disabled = true;
+  $('#save').textContent = 'Opening document…';
+} else try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (saved) {
     editor.innerHTML = saved.html;
@@ -347,6 +355,7 @@ function updateDraft() {
   editor.lang = language.value === 'auto' ? (hebrewCount > total / 2 ? 'he' : 'en') : language.value;
   editor.dir = language.value === 'auto' ? 'auto' : editor.lang === 'he' ? 'rtl' : 'ltr';
   $('#count').textContent = total + (total === 1 ? ' word' : ' words');
+  if (cloudDraft) { window.saveCloudDraft?.(); return; }
   try {
     localStorage.setItem(storageKey, JSON.stringify({html: editor.innerHTML, title: title.value, spacing:editor.style.lineHeight, alignment:draftAlignment(), language:language.value, autoNiqqud:autoNiqqud.checked}));
     $('#save').textContent = 'Saved on this device';

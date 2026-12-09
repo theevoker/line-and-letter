@@ -9,7 +9,7 @@ On the server, sign in to GitHub CLI with an account that has access to the priv
 ```sh
 mkdir -p line-and-letter
 cd line-and-letter
-gh release download poetry-web-v1.0.0 --repo theevoker/line-and-letter --pattern line-and-letter-website.tar.gz
+gh release download poetry-web-v1.1.0 --repo theevoker/line-and-letter --pattern line-and-letter-website.tar.gz
 tar -xzf line-and-letter-website.tar.gz
 ```
 
@@ -25,8 +25,33 @@ For a public deployment, set your HTTPS domain as `PUBLIC_ORIGIN` and forward re
 PUBLIC_ORIGIN=https://poetry.example.com DATA_DIR=/var/lib/line-and-letter npm start
 ```
 
-The app uses `PUBLIC_ORIGIN` to validate submissions and set secure session cookies. The feed is public to anyone who can reach the site, and an account is required to publish. The first version uses username and password accounts. It has no email verification, password recovery, or moderation dashboard.
+The app uses `PUBLIC_ORIGIN` to validate submissions and set secure session cookies. The feed is public to anyone who can reach the site, and an account is required to publish. Accounts can use a password or an optional Google sign-in. Email recovery and moderation dashboards are outside this release.
 
 SQLite stores accounts, sessions, and poems in `DATA_DIR`. Keep that directory across updates and back it up using SQLite's backup mechanism or while the app is stopped. Do not serve that directory through your reverse proxy.
 
 To build the archive from the repository root, run `node website/build.cjs` followed by `node website/package.cjs`.
+
+## Google sign-in
+
+In Google Cloud, configure the OAuth consent screen and create an OAuth client
+of type **Web application**. Add your site's exact callback URL as an
+**Authorized redirect URI**. For the current deployment, use
+`https://football.gamebywacht.site/api/auth/google/callback`.
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the app's service
+environment and restart the app. Keep the secret out of Git and the browser.
+`PUBLIC_ORIGIN` must match the public HTTPS address. If the Google OAuth app
+is in testing mode, add the Google accounts allowed to sign in as test users.
+The Google button appears when both credentials are configured. Google sign-in
+creates its own Line & Letter account. It does not merge with password accounts.
+
+## Documents and updates
+
+The Documents page lists drafts saved to the signed-in account in SQLite.
+Share creates a read-only link that can be revoked from the document. The link
+shows the latest saved text. Publishing creates a separate post in the feed.
+Comments and friend requests use the same accounts.
+
+When upgrading from the first release, stop the app, back up `DATA_DIR`, unpack
+the new release, and restart with the same `DATA_DIR` and `PUBLIC_ORIGIN`.
+The server creates any new tables when it starts.

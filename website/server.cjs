@@ -3,7 +3,7 @@
 const { createServer } = require('node:http');
 const { createHash, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
-const { mkdirSync, createReadStream, statSync, existsSync } = require('node:fs');
+const { mkdirSync, createReadStream, readFileSync, statSync, existsSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -56,7 +56,10 @@ const files = new Map([
   ['/', ['index.html','text/html; charset=utf-8']],
   ['/site.css', ['site.css','text/css; charset=utf-8']],
   ['/site.js', ['site.js','text/javascript; charset=utf-8']],
-  ['/editor', [existsSync(editorPath)?editorPath:join(__dirname,'..','docs','index.html'),'text/html; charset=utf-8']]
+  ['/editor', ['documents.html','text/html; charset=utf-8']],
+  ['/documents.js', ['documents.js','text/javascript; charset=utf-8']],
+  ['/cloud-editor.js', ['cloud-editor.js','text/javascript; charset=utf-8']],
+  ['/editor/write', [existsSync(editorPath)?editorPath:join(__dirname,'..','docs','index.html'),'text/html; charset=utf-8']]
 ]);
 const attempts = new Map();
 function limitAuth(address) {
@@ -74,13 +77,13 @@ function json(res, status, value) {
   res.end(JSON.stringify(value));
 }
 function problem(status, message) { return Object.assign(new Error(message),{status}); }
-async function readJson(req) {
+async function readJson(req, limit=48*1024) {
   if ((req.headers['content-type']||'').split(';')[0].trim()!=='application/json') throw problem(415,'Use JSON for this request.');
   let bytes=0;
   const chunks=[];
   for await (const chunk of req.iterator({destroyOnReturn:false})) {
     bytes+=chunk.length;
-    if (bytes>48*1024) {req.resume(); throw problem(413,'This submission is too large.');}
+    if (bytes>limit) {req.resume(); throw problem(413,'This submission is too large.');}
     chunks.push(chunk);
   }
   try {
@@ -91,6 +94,8 @@ async function readJson(req) {
 }
 function normalized(value) { return typeof value==='string'?value.trim():''; }
 const anonymousSalt=randomBytes(16).toString('hex');
+const features=require('./features.cjs')({db,origin,secure,json,problem,readJson,currentUser,signIn});
+const cloudEditor=readFileSync(files.get('/editor/write')[0],'utf8').replace(/<\/html>\s*$/i,'<script src="/cloud-editor.js"></script></html>');
 
 const server=createServer(async (req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -100,10 +105,14 @@ const server=createServer(async (req,res)=>{
     const url=new URL(req.url,origin);
     const path=url.pathname;
     const method=req.method;
+    if (path==='/editor/write' && (method==='GET'||method==='HEAD')) {
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':Buffer.byteLength(cloudEditor)});
+      res.end(method==='HEAD'?undefined:cloudEditor);return;
+    }
     if (files.has(path) && (method==='GET'||method==='HEAD')) {
       const [file,type]=files.get(path);
-      const location=path==='/editor'?file:join(__dirname,'public',file);
-      if (path!=='/editor') res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      const location=join(__dirname,'public',file);
+      res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
       res.writeHead(200,{'Content-Type':type,'Content-Length':statSync(location).size});
       if (method==='HEAD') res.end();
       else createReadStream(location).on('error',()=>res.destroy()).pipe(res);
@@ -111,9 +120,10 @@ const server=createServer(async (req,res)=>{
     }
     if (!path.startsWith('/api/')) throw problem(404,'Page not found.');
     if (method!=='GET' && (req.headers.origin!==origin || req.headers['sec-fetch-site']==='cross-site')) throw problem(403,'Open the website at its configured address before submitting.');
+    if (await features.route(req,res,url)) return;
     if (method==='GET' && path==='/api/me') {
       const user=currentUser(req);
-      return json(res,200,{user:user?publicUser(user):null});
+      return json(res,200,{user:user?publicUser(user):null,googleEnabled:features.googleEnabled});
     }
     if (method==='POST' && (path==='/api/register'||path==='/api/login')) {
       if (!limitAuth(req.socket.remoteAddress)) throw problem(429,'Too many attempts. Try again in a minute.');
@@ -133,8 +143,8 @@ const server=createServer(async (req,res)=>{
         return json(res,201,{user:{username,display}});
       }
       const user=db.prepare('SELECT * FROM users WHERE username=?').get(username);
-      const key=await passwordKey(password,user?.salt || anonymousSalt,64);
-      if (!user||!timingSafeEqual(key,Buffer.from(user.password,'hex'))) throw problem(401,'Incorrect username or password.');
+      const key=await passwordKey(password,(user?.password ? user.salt : anonymousSalt),64);
+      if (!user?.password||!timingSafeEqual(key,Buffer.from(user.password,'hex'))) throw problem(401,'Incorrect username or password.');
       signIn(req,res,user.id);
       return json(res,200,{user:publicUser(user)});
     }

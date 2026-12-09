@@ -1,6 +1,7 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 let user=null;
+const returnToEditor=new URLSearchParams(location.search).get('next')==='editor';
 let register=false;
 let resumeWriting=false;
 let next=null;
@@ -29,6 +30,9 @@ function setUser(value) {
   user=value;
   $('#account-button').hidden=Boolean(value);
   $('#logout').hidden=!value;
+  $('#friends').hidden=!value;
+  $('#friends-link').hidden=!value;
+  if(value) loadFriends();
   $('#account').hidden=true;
   $('#publish').hidden=!value;
   $('#byline').textContent=value?'Publishing as '+value.display+' (@'+value.username+')':'';
@@ -65,6 +69,7 @@ auth.onsubmit=async event=>{
     const {user:account}=await api(register?'register':'login','POST',Object.fromEntries(new FormData(auth)));
     auth.reset();
     setUser(account);
+    if(returnToEditor){location.href='/editor';return;}
     if(resumeWriting) {
       $('#publish').scrollIntoView({block:'start'});
       composer.elements.title.focus({preventScroll:true});
@@ -94,6 +99,100 @@ composer.onsubmit=async event=>{
   } catch(error) { $('#publish-status').textContent=error.message; }
   finally { submit.disabled=false; }
 };
+function commentsFor(poem) {
+  const details=node('details','','comments');
+  details.append(node('summary','Comments'));
+  const list=node('div','','comment-list');
+  const status=node('p','','status');
+  status.setAttribute('role','status');
+  details.append(list,status);
+  let loaded=false;
+  async function refresh() {
+    try {
+      const {comments}=await api('poems/'+poem.id+'/comments');
+      list.replaceChildren();
+      for(const comment of comments) {
+        const row=node('article','','comment');
+        const by=node('bdi',comment.display+' (@'+comment.username+')');
+        const body=node('p',comment.body);
+        body.dir='auto';
+        row.append(by,body);
+        if(comment.username===user?.username) {
+          const remove=node('button','Delete comment');
+          remove.onclick=async()=>{
+            try {await api('comments/'+comment.id,'DELETE');await refresh();}
+            catch(error){status.textContent=error.message;}
+          };
+          row.append(remove);
+        }
+        list.append(row);
+      }
+      status.textContent=comments.length?'':'No comments yet.';
+      loaded=true;
+    } catch(error){status.textContent=error.message;}
+  }
+  details.addEventListener('toggle',()=>{if(details.open&&!loaded)refresh();});
+  if(user) {
+    const form=node('form','');
+    const label=node('label','Write a comment');
+    const input=node('textarea','');
+    input.rows=2;
+    input.maxLength=1500;
+    input.required=true;
+    input.dir='auto';
+    label.append(input);
+    const send=node('button','Post comment');
+    send.type='submit';
+    form.append(label,send);
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      send.disabled=true;
+      try {await api('poems/'+poem.id+'/comments','POST',{body:input.value});form.reset();await refresh();}
+      catch(error){status.textContent=error.message;}
+      finally{send.disabled=false;}
+    };
+    details.append(form);
+  } else details.append(node('p','Sign in to leave a comment.','meta'));
+  return details;
+}
+async function friendAction(username,action) {
+  try {
+    await api('friends','POST',{username,action});
+    $('#friend-status').textContent=action==='request'?'Friend request sent or already pending.':'';
+    await loadFriends();
+  } catch(error) { $('#friend-status').textContent=error.message; }
+}
+async function loadFriends() {
+  try {
+    const {people}=await api('friends');
+    const list=$('#friend-list');
+    list.replaceChildren();
+    const actions={
+      incoming:[['Accept','accept'],['Decline','decline']],
+      outgoing:[['Cancel request','cancel']],
+      friend:[['Remove friend','remove']]
+    };
+    for(const person of people) {
+      const row=node('div','','friend-row');
+      row.append(node('bdi',person.display+' (@'+person.username+')'),
+        node('span',{incoming:'Incoming request',outgoing:'Request sent',friend:'Friend'}[person.status],'meta'));
+      for(const [label,action] of actions[person.status]) {
+        const button=node('button',label);
+        button.type='button';
+        button.onclick=async()=>{button.disabled=true;await friendAction(person.username,action);button.disabled=false;};
+        row.append(button);
+      }
+      list.append(row);
+    }
+  } catch(error){$('#friend-status').textContent=error.message;}
+}
+$('#friends-link').addEventListener('click',loadFriends);
+$('#friend-form').onsubmit=async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  await friendAction(form.elements.username.value,'request');
+};
+
 function poemCard(poem) {
   const article=node('article','','poem');
   const title=node('h3',poem.title);
@@ -106,7 +205,7 @@ function poemCard(poem) {
   meta.append(author,' · ',time);
   const body=node('p',poem.body,'verse');
   body.dir='auto';
-  article.append(title,meta,body);
+  article.append(title,meta,body,commentsFor(poem));
   if(user?.username===poem.username) {
     const remove=node('button','Delete poem');
     remove.type='button';
@@ -145,7 +244,17 @@ $('#more').onclick=()=>loadFeed(true);
 $('#refresh').onclick=()=>loadFeed();
 (async()=>{
   authMode(false);
-  try { setUser((await api('me')).user); }
+  try {
+    const config=await api('me');
+    setUser(config.user);
+    $('#google').hidden=!config.googleEnabled;
+    if(returnToEditor) $('#google').href='/api/auth/google?next=editor';
+    if(!config.user && (location.hash==='#account'||returnToEditor))openAccount();
+    if(new URLSearchParams(location.search).get('signin')==='failed'){
+      openAccount();
+      $('#account-status').textContent='Google sign-in could not be completed. Please try again.';
+    }
+  }
   catch(error) { $('#account-status').textContent=error.message; }
   await loadFeed();
 })();

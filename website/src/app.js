@@ -4,6 +4,7 @@ const $ = selector => document.querySelector(selector);
 const editor = $('#editor');
 const title = $('#title');
 const panel = $('#panel');
+const cloudDraft = location.pathname === '/editor/write';
 const storageKey = 'line-and-letter-draft-v1';
 const words = text => text.match(/[A-Za-z]+(?:['’][A-Za-z]+)*|[א-ת][א-ת\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7׳״']*/gu) || [];
 const hasHebrew = text => /[א-ת]/u.test(text);
@@ -30,7 +31,13 @@ const overlay = $('#annotations');
 const explanation = $('#explanation');
 const niqqudMenu = $('#niqqud-menu');
 
-try {
+if (cloudDraft) {
+  editor.replaceChildren();
+  editor.contentEditable = 'false';
+  title.value = '';
+  title.disabled = true;
+  $('#save').textContent = 'Opening document…';
+} else try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (saved) {
     editor.innerHTML = saved.html;
@@ -57,6 +64,7 @@ function updateDraft() {
   editor.lang = language.value === 'auto' ? (hebrewCount > total / 2 ? 'he' : 'en') : language.value;
   editor.dir = language.value === 'auto' ? 'auto' : editor.lang === 'he' ? 'rtl' : 'ltr';
   $('#count').textContent = total + (total === 1 ? ' word' : ' words');
+  if (cloudDraft) { window.saveCloudDraft?.(); return; }
   try {
     localStorage.setItem(storageKey, JSON.stringify({html: editor.innerHTML, title: title.value, spacing:editor.style.lineHeight, alignment:draftAlignment(), language:language.value, autoNiqqud:autoNiqqud.checked}));
     $('#save').textContent = 'Saved on this device';

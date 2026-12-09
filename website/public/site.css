@@ -34,3 +34,14 @@ input,textarea{display:block;width:100%;padding:9px 10px;margin-top:4px;border:1
 textarea{resize:vertical;line-height:1.65}
 .status:empty{display:none}
 form .status{margin-top:10px}
+.documents-head h1{font-size:clamp(2.5rem,7vw,5rem)}
+.document-row,.friend-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.document-row a,.friend-row bdi{flex:1;overflow-wrap:anywhere}
+.document-row a{font-size:1.18rem;color:var(--ink);font-weight:650}
+.friend-row{border-top:1px solid var(--rule);padding:10px 0}
+.google{margin-top:12px}
+.comments{border-top:1px solid var(--rule);margin-top:20px;padding-top:8px}
+.comments summary{cursor:pointer;font-weight:650}
+.comment{padding:10px 0;border-bottom:1px solid var(--rule)}
+.comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
+.comment button{margin:3px 0 0}

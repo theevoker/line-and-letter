@@ -11,7 +11,7 @@
 <header class="top"><div class="wrap bar">
 <a class="brand" href="/">Line <i>&amp;</i> Letter</a>
 <nav aria-label="Site">
-<a href="#feed">Feed</a><a href="/editor" target="_blank" rel="noopener">Writing editor</a>
+<a href="#feed">Feed</a><a href="/editor">Documents</a><a id="friends-link" href="#friends" hidden>Friends</a>
 <button id="account-button" type="button">Sign in</button>
 <button id="logout" type="button" hidden>Sign out</button>
 </nav>
@@ -24,6 +24,7 @@
 </section>
 <section id="account" class="surface" hidden>
 <div class="section-head"><h2 id="account-title">Sign in</h2><button id="swap" type="button">Create an account</button></div>
+<a id="google" class="primary google" href="/api/auth/google" hidden>Continue with Google</a>
 <form id="credentials">
 <label>Username<input name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username"></label>
 <label id="display-field" hidden>Display name<input name="display" maxlength="60" autocomplete="nickname" dir="auto"></label>
@@ -31,6 +32,15 @@
 <button id="account-submit" class="primary" type="submit">Sign in</button>
 <p id="account-status" class="status" role="status"></p>
 </form>
+</section>
+<section id="friends" class="surface" hidden>
+<h2>Friends</h2>
+<form id="friend-form">
+  <label>Username<input name="username" required maxlength="25" placeholder="@username"></label>
+  <button type="submit">Send friend request</button>
+</form>
+<p id="friend-status" class="status" role="status"></p>
+<div id="friend-list"></div>
 </section>
 <section id="publish" class="surface" hidden>
 <h2>Share a poem</h2>
