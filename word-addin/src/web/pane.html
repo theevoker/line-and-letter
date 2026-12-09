@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Line &amp; Letter for Word</title>
+<link rel="stylesheet" href="/pane.css">
+<header><span class="mark" aria-hidden="true">ℒ</span><strong>Line &amp; Letter</strong></header>
+<nav aria-label="Writing tools">
+  <button type="button" data-mode="review">Review</button>
+  <button type="button" data-mode="niqqud">Niqqud</button>
+  <button type="button" data-mode="rhyme">Rhyme</button>
+  <button type="button" data-mode="rhythm">Rhythm</button>
+</nav>
+<main>
+  <p id="status" role="status">Connecting to Word…</p>
+  <section id="review" hidden>
+    <h1>Writing review</h1>
+    <p>Check the selection or current paragraph for common spelling, grammar and clarity issues.</p>
+    <button class="primary" id="scan">Review text</button>
+    <div id="findings"></div>
+  </section>
+  <section id="niqqud" hidden>
+    <h1>Hebrew niqqud</h1>
+    <p>Point the selected text or current paragraph, or select one Hebrew word to pick a reading.</p>
+    <button id="point" class="primary">Add niqqud</button>
+    <button id="edit-pointing">Change a word’s niqqud</button>
+    <p id="model-status"></p>
+    <button type="button" id="download-phonikud">Enable contextual model</button>
+    <button type="button" id="load-phonikud">Load local Phonikud model</button>
+    <input type="file" id="phonikud-file" accept=".onnx" hidden>
+    <div id="readings"></div>
+  </section>
+  <section id="rhyme" hidden>
+    <h1>Rhyme search</h1>
+    <form id="rhyme-form">
+      <label for="rhyme-word">Word or line ending</label>
+      <input id="rhyme-word" dir="auto" placeholder="e.g. light / אוהבים">
+      <button type="button" id="rhyme-selection">Use Word selection</button>
+      <label id="rhyme-level-label" hidden>Hebrew rhyme level
+        <select id="rhyme-level">
+          <option value="1">Basic · עובר</option>
+          <option value="2" selected>Full · ראוי</option>
+          <option value="3">Rich · משובח</option>
+        </select>
+      </label>
+      <button class="primary" type="submit">Find rhymes</button>
+    </form>
+    <div id="rhymes"></div>
+  </section>
+  <section id="rhythm" hidden>
+    <h1>Line rhythm</h1>
+    <p>Estimate syllables and stress for each selected line. With no selection, use the current paragraph.</p>
+    <button id="scan-rhythm" class="primary">Show rhythm</button>
+    <div id="meters"></div>
+  </section>
+</main>
+<script src="/data.js"></script>
+<script src="/phonikud.js"></script>
+<script src="/engine.js"></script>
+<script src="/pane.js"></script>
+</html>

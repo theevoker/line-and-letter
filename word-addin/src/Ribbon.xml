@@ -1,0 +1,23 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="LoadRibbon">
+  <ribbon><tabs><tab id="LineLetterRibbon" label="Line &amp; Letter">
+    <group id="LineLetterWriting" label="Writing tools">
+      <button id="LLReview" label="Review" size="large" imageMso="SpellingAndGrammar" onAction="OpenReview"/>
+      <button id="LLNiqqud" label="Niqqud" size="large" imageMso="LanguageSetProofingLanguage" onAction="OpenNiqqud"/>
+      <toggleButton id="LLAutoNiqqud" label="Auto Niqqud" getPressed="AutoPressed" onAction="ToggleAuto"
+        screentip="Turn automatic Hebrew niqqud on or off"/>
+      <button id="LLRhyme" label="Rhyme" size="large" imageMso="Thesaurus" onAction="OpenRhyme"/>
+      <button id="LLRhythm" label="Rhythm" size="large" imageMso="WordCount" onAction="OpenRhythm"/>
+    </group>
+  </tab></tabs></ribbon>
+  <contextMenus>
+    <contextMenu idMso="ContextMenuText">
+      <button id="LLContextNiqqud" label="Niqqud" getVisible="ShowContextNiqqud" onAction="OpenContextNiqqud"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuTableCell">
+      <button id="LLTableNiqqud" label="Niqqud" getVisible="ShowContextNiqqud" onAction="OpenContextNiqqud"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuSpelling">
+      <button id="LLSpellingNiqqud" label="Niqqud" getVisible="ShowContextNiqqud" onAction="OpenContextNiqqud"/>
+    </contextMenu>
+  </contextMenus>
+</customUI>

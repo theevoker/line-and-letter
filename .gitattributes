@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.bat -text
+*.zip binary
+*.wasm binary

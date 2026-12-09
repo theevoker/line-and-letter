@@ -1,0 +1,63 @@
+Phonikud by Yakov Kolani, Maxim Melichov, Cobi Calev and Morris Alper.
+
+https://github.com/phonikud/phonikud/tree/a29a75b473b0f132a0bbee41dad38763035211dc
+
+Creative Commons Attribution 4.0 International Public License (CC BY 4.0)
+
+By exercising the Licensed Rights (defined below), You accept and agree to be bound by the terms and conditions of this Creative Commons Attribution 4.0 International Public License ("Public License").
+
+You are free to:
+- **Share** — copy and redistribute the material in any medium or format
+- **Adapt** — remix, transform, and build upon the material for any purpose, even commercially.
+
+Under the following terms:
+- **Attribution** — You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.
+
+No additional restrictions — You may not apply legal terms or technological measures that legally restrict others from doing anything the license permits.
+
+For full details, see: https://creativecommons.org/licenses/by/4.0/
+
+---
+
+**Note**:  
+(1) This license applies only to the **code** in this repository (Phonikud G2P).  
+  Any **datasets** included or referenced in this project may have **separate licenses**.  
+  Please consult their respective license terms before use.
+(2) When giving attribution, you must include a clear and visible link to the Phonikud project so others can easily find and explore it.
+
+
+
+Model (MIT): https://huggingface.co/Phonikud/phonikud-onnx/resolve/b806189fe1fc0085b1012b7560ffb5e8ecfd72a2/phonikud-1.0.int8.onnx
+
+DictaBERT tokenizer: https://huggingface.co/dicta-il/dictabert-large-char-menaked/tree/4dfc20b94565d7868e1c8c00bf039d38c071a062
+
+ONNX Runtime Web 1.22.0, https://github.com/microsoft/onnxruntime
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Hebrew readings and inflections adapted from English Wiktionary contributors via Kaikki/Wiktextract (2026-10-01 Wiktionary dump): https://kaikki.org/dictionary/Hebrew/ and https://en.wiktionary.org/wiki/Category:Hebrew_lemmas
+
+The embedded Hebrew readings data is licensed under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+
+Adaptations: filtered single-word readings, normalized Unicode, added full-spelling aliases, and generated missing plural possessive forms from attested construct forms. Source page and contributor history can be found by looking up a reading at https://en.wiktionary.org/.
