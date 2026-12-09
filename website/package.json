@@ -1,1 +1,1 @@
-{"name":"line-and-letter-poetry","private":true,"engines":{"node":">=24"},"scripts":{"start":"node server.cjs"}}
+{"name":"line-and-letter-poetry","private":true,"engines":{"node":">=24"},"scripts":{"start":"node start.cjs"}}

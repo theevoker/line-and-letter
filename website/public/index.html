@@ -25,12 +25,23 @@
 <section id="account" class="surface" hidden>
 <div class="section-head"><h2 id="account-title">Sign in</h2><button id="swap" type="button">Create an account</button></div>
 <a id="google" class="primary google" href="/api/auth/google" hidden>Continue with Google</a>
+<p id="google-status" class="status" hidden>Google sign-in is unavailable on this server.</p>
+<button id="legacy" type="button">Verify an older account</button>
+<p id="auth-config" class="status" role="status"></p>
 <form id="credentials">
-<label>Username<input name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username"></label>
+<label>Email address<input name="email" type="email" maxlength="254" required autocomplete="email"></label>
+<label id="username-field" hidden>Username<input name="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username"></label>
 <label id="display-field" hidden>Display name<input name="display" maxlength="60" autocomplete="nickname" dir="auto"></label>
 <label>Password<input name="password" type="password" minlength="10" maxlength="128" required autocomplete="current-password"></label>
 <button id="account-submit" class="primary" type="submit">Sign in</button>
 <p id="account-status" class="status" role="status"></p>
+</form>
+<form id="verify-email" hidden>
+  <p>Enter the code sent to your email. Use the same browser that requested it.</p>
+  <label>Verification code<input name="code" autocomplete="one-time-code" required minlength="11" maxlength="11" pattern="[A-Za-z0-9_\-]{11}"></label>
+  <button class="primary" type="submit">Verify email</button>
+  <button id="request-again" type="button">Request a new code</button>
+  <p id="verify-status" class="status" role="status"></p>
 </form>
 </section>
 <section id="friends" class="surface" hidden>

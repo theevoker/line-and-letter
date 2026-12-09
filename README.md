@@ -4,9 +4,9 @@ Line & Letter helps with English and Hebrew writing. This repository contains th
 
 ## Website
 
-Save account-based drafts in **Documents**, share read-only links, publish English or Hebrew poetry, comment on poems, and send friend requests. Google sign-in is available when configured on the server.
+Save account-based drafts in **Documents**, share read-only links, publish English or Hebrew poetry, comment on poems, and send friend requests. Password accounts use verified email addresses. Google sign-in is available when configured on the server.
 
-- [Download the website-only server archive](https://github.com/theevoker/line-and-letter/releases/download/poetry-web-v1.1.0/line-and-letter-website.tar.gz)
+- [Download the website-only server archive](https://github.com/theevoker/line-and-letter/releases/download/poetry-web-v1.2.0/line-and-letter-website.tar.gz)
 - [Deploy it on your server](website/DEPLOY.md)
 - [Open the original standalone editor](docs/index.html)
 

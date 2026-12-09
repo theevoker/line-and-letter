@@ -1,13 +1,11 @@
 'use strict';
 
 const { createServer } = require('node:http');
-const { createHash, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
-const { promisify } = require('node:util');
+const { createHash, randomBytes } = require('node:crypto');
 const { mkdirSync, createReadStream, readFileSync, statSync, existsSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const passwordKey = promisify(scrypt);
 const dataDirectory = resolve(process.env.DATA_DIR || join(__dirname, 'data'));
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3000);
@@ -41,7 +39,7 @@ const digest = token => createHash('sha256').update(token).digest('hex');
 const now = () => Math.floor(Date.now()/1000);
 const tokenFor = req => (req.headers.cookie || '').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
 const tokenHash = req => {const token=tokenFor(req); return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? digest(token) : '';};
-const currentUser = req => db.prepare('SELECT users.id,users.username,users.display FROM sessions JOIN users ON users.id=sessions.user_id WHERE token=? AND expires>?').get(tokenHash(req),now());
+const currentUser = req => db.prepare('SELECT users.id,users.username,users.display FROM sessions JOIN users ON users.id=sessions.user_id WHERE token=? AND expires>? AND (length(users.password)=0 OR EXISTS(SELECT 1 FROM password_emails WHERE user_id=users.id))').get(tokenHash(req),now());
 function sessionCookie(token, age) {
   return cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(secure?'; Secure':'');
 }
@@ -93,7 +91,7 @@ async function readJson(req, limit=48*1024) {
   } catch { throw problem(400,'Invalid submission.'); }
 }
 function normalized(value) { return typeof value==='string'?value.trim():''; }
-const anonymousSalt=randomBytes(16).toString('hex');
+const accounts=require('./password-accounts.cjs')({db,origin,secure,problem,readJson,json,publicUser,signIn,limitAuth});
 const features=require('./features.cjs')({db,origin,secure,json,problem,readJson,currentUser,signIn});
 const cloudEditor=readFileSync(files.get('/editor/write')[0],'utf8').replace(/<\/html>\s*$/i,'<script src="/cloud-editor.js"></script></html>');
 
@@ -119,34 +117,11 @@ const server=createServer(async (req,res)=>{
       return;
     }
     if (!path.startsWith('/api/')) throw problem(404,'Page not found.');
-    if (method!=='GET' && (req.headers.origin!==origin || req.headers['sec-fetch-site']==='cross-site')) throw problem(403,'Open the website at its configured address before submitting.');
-    if (await features.route(req,res,url)) return;
+    if (method!=='GET' && (req.headers.origin!==origin || req.headers['sec-fetch-site']==='cross-site')) throw problem(403,'Open '+origin+' before submitting. If that address is incorrect, update PUBLIC_ORIGIN on the server.');
+    if (await accounts.route(req,res,url) || await features.route(req,res,url)) return;
     if (method==='GET' && path==='/api/me') {
       const user=currentUser(req);
-      return json(res,200,{user:user?publicUser(user):null,googleEnabled:features.googleEnabled});
-    }
-    if (method==='POST' && (path==='/api/register'||path==='/api/login')) {
-      if (!limitAuth(req.socket.remoteAddress)) throw problem(429,'Too many attempts. Try again in a minute.');
-      const input=await readJson(req);
-      const username=normalized(input.username).toLowerCase();
-      const password=typeof input.password==='string'?input.password:'';
-      if (!/^[a-z0-9_]{3,24}$/.test(username)) throw problem(400,'Use 3–24 letters, numbers or underscores for your username.');
-      if (password.length<10||password.length>128) throw problem(400,'Use a password between 10 and 128 characters.');
-      if (path==='/api/register') {
-        const display=normalized(input.display);
-        if (!display||display.length>60) throw problem(400,'Enter a display name of up to 60 characters.');
-        const salt=randomBytes(16).toString('hex');
-        const key=await passwordKey(password,salt,64);
-        const result=db.prepare('INSERT INTO users (username,display,salt,password) VALUES (?,?,?,?) ON CONFLICT(username) DO NOTHING').run(username,display,salt,key.toString('hex'));
-        if (!result.changes) throw problem(409,'That username is already taken.');
-        signIn(req,res,result.lastInsertRowid);
-        return json(res,201,{user:{username,display}});
-      }
-      const user=db.prepare('SELECT * FROM users WHERE username=?').get(username);
-      const key=await passwordKey(password,(user?.password ? user.salt : anonymousSalt),64);
-      if (!user?.password||!timingSafeEqual(key,Buffer.from(user.password,'hex'))) throw problem(401,'Incorrect username or password.');
-      signIn(req,res,user.id);
-      return json(res,200,{user:publicUser(user)});
+      return json(res,200,{user:user?publicUser(user):null,googleEnabled:features.googleEnabled,emailEnabled:accounts.emailEnabled,publicOrigin:origin});
     }
     if (method==='POST' && path==='/api/logout') {
       db.prepare('DELETE FROM sessions WHERE token=?').run(tokenHash(req));
@@ -186,4 +161,4 @@ const server=createServer(async (req,res)=>{
     else res.end();
   }
 });
-server.listen(port,host,()=>console.log('Line & Letter listening at '+origin));
+server.listen(port,host,()=>console.log('Line & Letter listening on '+host+':'+port+' (public address '+origin+')'));

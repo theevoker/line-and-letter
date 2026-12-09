@@ -3,10 +3,13 @@ const $ = selector => document.querySelector(selector);
 let user=null;
 const returnToEditor=new URLSearchParams(location.search).get('next')==='editor';
 let register=false;
+let legacy=false;
+let emailEnabled=false;
 let resumeWriting=false;
 let next=null;
 let loading=false;
 const auth=$('#credentials');
+const verification=$('#verify-email');
 const composer=$('#composer');
 
 async function api(path,method='GET',body) {
@@ -38,11 +41,20 @@ function setUser(value) {
   $('#byline').textContent=value?'Publishing as '+value.display+' (@'+value.username+')':'';
   $('#publish-status').textContent='';
 }
-function authMode(create) {
+function authMode(create,oldAccount=false) {
   register=create;
-  $('#account-title').textContent=create?'Create an account':'Sign in';
-  $('#account-submit').textContent=create?'Create account':'Sign in';
-  $('#swap').textContent=create?'Sign in instead':'Create an account';
+  legacy=oldAccount;
+  verification.hidden=true;
+  auth.hidden=false;
+  $('#username-field').hidden=!create&&!oldAccount;
+  auth.elements.username.required=create||oldAccount;
+  auth.elements.username.disabled=!create&&!oldAccount;
+  $('#legacy').hidden=create||oldAccount;
+  $('#auth-config').textContent=(create||oldAccount)&&!emailEnabled?'Email verification is unavailable until the site owner sets up email delivery.':'';
+
+  $('#account-title').textContent=create?'Create an account':oldAccount?'Verify an older account':'Sign in';
+  $('#account-submit').textContent=create?'Create account':oldAccount?'Send verification code':'Sign in';
+  $('#swap').textContent=create||oldAccount?'Sign in instead':'Create an account';
   $('#display-field').hidden=!create;
   auth.elements.display.required=create;
   auth.elements.password.autocomplete=create?'new-password':'current-password';
@@ -51,32 +63,60 @@ function authMode(create) {
 function openAccount() {
   $('#account').hidden=false;
   $('#account').scrollIntoView({block:'start'});
-  auth.elements.username.focus({preventScroll:true});
+  (verification.hidden?auth.elements.email:verification.elements.code).focus({preventScroll:true});
 }
 $('#account-button').onclick=()=>{resumeWriting=false;openAccount();};
-$('#swap').onclick=()=>authMode(!register);
+$('#swap').onclick=()=>authMode(!register&&!legacy);
+$('#legacy').onclick=()=>authMode(false,true);
+$('#request-again').onclick=()=>{
+  authMode(register,legacy);
+  auth.elements.email.focus();
+  $('#account-status').textContent='Enter your details again to request a new code.';
+};
 $('#write-link').onclick=event=>{
   if(user) return;
   event.preventDefault();
   resumeWriting=true;
   openAccount();
 };
+async function completeSignIn(account) {
+  auth.reset();
+  verification.reset();
+  authMode(false);
+  setUser(account);
+  if(returnToEditor){location.href='/editor';return;}
+  if(resumeWriting) {
+    $('#publish').scrollIntoView({block:'start'});
+    composer.elements.title.focus({preventScroll:true});
+  }
+  await loadFeed();
+}
 auth.onsubmit=async event=>{
   event.preventDefault();
   const submit=$('#account-submit');
   submit.disabled=true;
   try {
-    const {user:account}=await api(register?'register':'login','POST',Object.fromEntries(new FormData(auth)));
-    auth.reset();
-    setUser(account);
-    if(returnToEditor){location.href='/editor';return;}
-    if(resumeWriting) {
-      $('#publish').scrollIntoView({block:'start'});
-      composer.elements.title.focus({preventScroll:true});
-    }
-    await loadFeed();
+    const result=await api(register?'register':'login','POST',Object.fromEntries(new FormData(auth)));
+    if(result.verificationRequired) {
+      auth.elements.password.value='';
+      auth.hidden=true;
+      verification.hidden=false;
+      verification.reset();
+      $('#verify-status').textContent='';
+      verification.elements.code.focus();
+    } else await completeSignIn(result.user);
   } catch(error) { $('#account-status').textContent=error.message; }
   finally { submit.disabled=false; }
+};
+verification.onsubmit=async event=>{
+  event.preventDefault();
+  const submit=verification.querySelector('[type=submit]');
+  submit.disabled=true;
+  try {
+    const {user:account}=await api('verify-email','POST',{code:verification.elements.code.value});
+    await completeSignIn(account);
+  } catch(error) {$('#verify-status').textContent=error.message;}
+  finally {submit.disabled=false;}
 };
 $('#logout').onclick=async()=>{
   try {
@@ -246,7 +286,9 @@ $('#refresh').onclick=()=>loadFeed();
   authMode(false);
   try {
     const config=await api('me');
+    emailEnabled=config.emailEnabled;
     setUser(config.user);
+    $('#google-status').hidden=Boolean(config.googleEnabled);
     $('#google').hidden=!config.googleEnabled;
     if(returnToEditor) $('#google').href='/api/auth/google?next=editor';
     if(!config.user && (location.hash==='#account'||returnToEditor))openAccount();

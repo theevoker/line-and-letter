@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const output = path.resolve(process.argv[2] || 'line-and-letter-website.tar.gz');
 const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'line-letter-web-'));
 try {
-  for (const name of ['server.cjs','features.cjs','package.json','DEPLOY.md','public']) {
+  for (const name of ['start.cjs','server.cjs','features.cjs','password-accounts.cjs','package.json','DEPLOY.md','public']) {
     fs.cpSync(path.join(__dirname,name),path.join(staging,name),{recursive:true});
   }
   fs.copyFileSync(path.join(__dirname,'..','docs','index.html'),path.join(staging,'public','editor.html'));

@@ -9,7 +9,7 @@ On the server, sign in to GitHub CLI with an account that has access to the priv
 ```sh
 mkdir -p line-and-letter
 cd line-and-letter
-gh release download poetry-web-v1.1.0 --repo theevoker/line-and-letter --pattern line-and-letter-website.tar.gz
+gh release download poetry-web-v1.2.0 --repo theevoker/line-and-letter --pattern line-and-letter-website.tar.gz
 tar -xzf line-and-letter-website.tar.gz
 ```
 
@@ -25,7 +25,7 @@ For a public deployment, set your HTTPS domain as `PUBLIC_ORIGIN` and forward re
 PUBLIC_ORIGIN=https://poetry.example.com DATA_DIR=/var/lib/line-and-letter npm start
 ```
 
-The app uses `PUBLIC_ORIGIN` to validate submissions and set secure session cookies. The feed is public to anyone who can reach the site, and an account is required to publish. Accounts can use a password or an optional Google sign-in. Email recovery and moderation dashboards are outside this release.
+The app uses `PUBLIC_ORIGIN` to validate submissions and set secure session cookies. The feed is public to anyone who can reach the site, and an account is required to publish. Password accounts require a verified email address. Google sign-in is optional. Email recovery and moderation dashboards are outside this release.
 
 SQLite stores accounts, sessions, and poems in `DATA_DIR`. Keep that directory across updates and back it up using SQLite's backup mechanism or while the app is stopped. Do not serve that directory through your reverse proxy.
 
@@ -44,6 +44,44 @@ environment and restart the app. Keep the secret out of Git and the browser.
 is in testing mode, add the Google accounts allowed to sign in as test users.
 The Google button appears when both credentials are configured. Google sign-in
 creates its own Line & Letter account. It does not merge with password accounts.
+
+## Email verification
+
+Verify a sending domain with Resend, then create a sending-only API key.
+Set `RESEND_API_KEY` and `EMAIL_FROM` in your app environment. Use a From
+address at your verified sending domain, such as `verify@mail.example.com`
+if you verified `mail.example.com`. Restart the app after saving the settings.
+
+New password accounts enter a verification code sent by email. Users with
+existing password accounts choose **Verify an older account**, enter their
+existing username and password plus their email, and confirm the code.
+Subsequent password sign-ins use the verified email address.
+
+## Keep settings for npm start
+
+By default, `npm start` loads `~/.config/line-and-letter.env` if it exists.
+Set permissions to `600` and run from the website directory. Exported environment
+variables take precedence. Use `LINE_LETTER_ENV_FILE` to point to another
+readable file, or use an existing service's `EnvironmentFile` with
+`node server.cjs`.
+
+For the current deployment, the settings file should contain:
+
+```dotenv
+PUBLIC_ORIGIN=https://football.gamebywacht.site
+DATA_DIR=/var/lib/line-and-letter
+HOST=0.0.0.0
+PORT=3000
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+RESEND_API_KEY=your-sending-key
+EMAIL_FROM=verify@your-verified-sending-domain
+```
+
+Check `/api/me` for the running instance's `publicOrigin`,
+`googleEnabled`, and `emailEnabled` values. This endpoint never returns credentials.
+Compare the responses at the public hostname and `http://127.0.0.1:3000/api/me`
+when troubleshooting a proxy or origin mismatch.
 
 ## Documents and updates
 
