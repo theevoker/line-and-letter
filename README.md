@@ -4,9 +4,12 @@ Line & Letter helps with English and Hebrew writing. This repository contains th
 
 ## Website
 
-Download [the standalone website](docs/index.html) and open it in a browser. It includes spelling and writing review, Hebrew niqqud, rhyme search, and rhythm tools. The `docs/` folder also contains the site ready for static hosting.
+Create an account, publish English or Hebrew poetry, and read the shared feed. The original writing tools are available under **Writing editor**.
 
-To rebuild after editing `website/src/`, run `node website/build.cjs` from the repository root.
+- [Download the website-only server archive](https://github.com/theevoker/line-and-letter/releases/download/poetry-web-v1.0.0/line-and-letter-website.tar.gz)
+- [Deploy it on your server](website/DEPLOY.md)
+- [Open the original standalone editor](docs/index.html)
+
 
 ## Word add-in
 

@@ -1,2 +1,3 @@
 /word-addin/.build/
 *.onnx
+/website/data/

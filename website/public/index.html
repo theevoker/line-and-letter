@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Line &amp; Letter — Poetry</title>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/">Line <i>&amp;</i> Letter</a>
+<nav aria-label="Site">
+<a href="#feed">Feed</a><a href="/editor" target="_blank" rel="noopener">Writing editor</a>
+<button id="account-button" type="button">Sign in</button>
+<button id="logout" type="button" hidden>Sign out</button>
+</nav>
+</div></header>
+<main class="wrap">
+<section class="masthead">
+<h1>Poetry feed<span>.</span></h1>
+<p>Read and share poems in English and Hebrew.</p>
+<a class="primary" id="write-link" href="#publish">Share a poem</a>
+</section>
+<section id="account" class="surface" hidden>
+<div class="section-head"><h2 id="account-title">Sign in</h2><button id="swap" type="button">Create an account</button></div>
+<form id="credentials">
+<label>Username<input name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username"></label>
+<label id="display-field" hidden>Display name<input name="display" maxlength="60" autocomplete="nickname" dir="auto"></label>
+<label>Password<input name="password" type="password" minlength="10" maxlength="128" required autocomplete="current-password"></label>
+<button id="account-submit" class="primary" type="submit">Sign in</button>
+<p id="account-status" class="status" role="status"></p>
+</form>
+</section>
+<section id="publish" class="surface" hidden>
+<h2>Share a poem</h2>
+<p id="byline"></p>
+<form id="composer">
+<label>Title<input name="title" maxlength="120" required dir="auto"></label>
+<label>Poem<textarea name="body" rows="10" maxlength="10000" required dir="auto"></textarea></label>
+<button class="primary" type="submit">Publish to feed</button>
+<p id="publish-status" class="status" role="status"></p>
+</form>
+</section>
+<section id="feed" aria-labelledby="feed-title">
+<div class="section-head feed-head"><h2 id="feed-title">Latest poems</h2><button id="refresh" type="button">Refresh</button></div>
+<p id="feed-status" class="status" role="status"></p>
+<div id="poems"></div>
+<button id="more" type="button" hidden>Load more</button>
+</section>
+</main>
+</body>
+</html>
